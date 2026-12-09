@@ -29,12 +29,15 @@ class Telegram:
     def _url(self, method: str) -> str:
         return f"{self.api_base}/bot{self.token}/{method}"
 
-    async def call(self, method: str, payload: dict | None = None, *, retries: int = 2) -> dict:
+    async def call(self, method: str, payload: dict | None = None, *, retries: int = 2,
+                   timeout: float | None = None) -> dict:
         session = await self.session()
         last: Exception | None = None
+        budget = timeout or self.timeout
         for attempt in range(retries + 1):
             try:
-                async with session.post(self._url(method), json=payload or {}) as resp:
+                async with session.post(self._url(method), json=payload or {},
+                                        timeout=aiohttp.ClientTimeout(total=budget)) as resp:
                     data = await resp.json(content_type=None)
                     if resp.status == 429:
                         retry_after = int((data.get("parameters") or {}).get("retry_after", 2))
@@ -74,5 +77,6 @@ class Telegram:
         payload = {"timeout": timeout, "allowed_updates": ["message"]}
         if offset is not None:
             payload["offset"] = offset
-        data = await self.call("getUpdates", payload, retries=0)
+        # the client deadline must outlast the long poll, or every poll looks like a network error
+        data = await self.call("getUpdates", payload, retries=0, timeout=timeout + 15)
         return data.get("result") or []
