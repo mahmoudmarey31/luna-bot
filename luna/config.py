@@ -7,8 +7,10 @@ from dataclasses import dataclass, field
 
 VERSION = "1.0.0"
 
-DEFAULT_MODEL = "google/gemma-4-31b-it:free"
-DEFAULT_FALLBACKS = "google/gemma-4-26b-a4b-it:free,nvidia/nemotron-3.5-super-vl:free"
+DEFAULT_MODEL = "particle-ai/particle-1:free"
+DEFAULT_FALLBACKS = ("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free,"
+                     "liquid/lfm-3-1.7b:free,"
+                     "google/gemma-4-31b-it:free")
 
 
 class ConfigError(RuntimeError):
@@ -73,7 +75,7 @@ class Config:
     openrouter_model: str = DEFAULT_MODEL
     fallback_models: list[str] = field(default_factory=list)
     temperature: float = 0.9
-    max_tokens: int = 400
+    max_tokens: int = 600
     llm_timeout: float = 40.0
     llm_retries: int = 2
     history_limit: int = 14
@@ -113,7 +115,7 @@ def load_config(env: dict | None = None) -> Config:
     cfg = Config()
     cfg.telegram_token = _env("TELEGRAM_BOT_TOKEN")
     cfg.webhook_secret = _env("TELEGRAM_WEBHOOK_SECRET")
-    cfg.public_url = _env("PUBLIC_URL").rstrip("/")
+    cfg.public_url = (_env("PUBLIC_URL") or _env("RENDER_EXTERNAL_URL")).rstrip("/")
     cfg.mode = (_env("MODE", "webhook") or "webhook").lower()
     cfg.telegram_api_base = (_env("TELEGRAM_API_BASE", "https://api.telegram.org") or
                              "https://api.telegram.org").rstrip("/")
@@ -125,7 +127,7 @@ def load_config(env: dict | None = None) -> Config:
     fallbacks = [m.strip() for m in _env("OPENROUTER_FALLBACK_MODELS", DEFAULT_FALLBACKS).split(",") if m.strip()]
     cfg.fallback_models = [m for m in fallbacks if m != cfg.openrouter_model]
     cfg.temperature = _env_float("LUNA_TEMPERATURE", 0.9)
-    cfg.max_tokens = _env_int("LUNA_MAX_TOKENS", 400)
+    cfg.max_tokens = _env_int("LUNA_MAX_TOKENS", 600)
     cfg.llm_timeout = _env_float("LUNA_LLM_TIMEOUT", 40.0)
     cfg.llm_retries = _env_int("LUNA_LLM_RETRIES", 2)
     cfg.history_limit = _env_int("LUNA_HISTORY_LIMIT", 14)
