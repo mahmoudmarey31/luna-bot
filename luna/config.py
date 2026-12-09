@@ -84,6 +84,7 @@ class Config:
     log_level: str = "INFO"
     app_name: str = "Luna"
     port: int = 8080
+    persona: dict = field(default_factory=dict)
 
     def missing(self) -> list[str]:
         gaps = []
@@ -135,6 +136,7 @@ def load_config(env: dict | None = None) -> Config:
     cfg.log_level = (_env("LOG_LEVEL", "INFO") or "INFO").upper()
     cfg.app_name = _env("LUNA_NAME", "Luna") or "Luna"
     cfg.port = _env_int("PORT", 8080)
+    cfg.persona = persona_overrides(_env("LUNA_PERSONA_JSON"))
     return cfg
 
 

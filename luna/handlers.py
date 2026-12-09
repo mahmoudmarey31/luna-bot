@@ -150,7 +150,9 @@ class Bot:
                 history = await self.store.history(uid, self.cfg.history_limit)
                 facts = await self.store.memories(uid, 200)
                 picked = memory.score_memories(facts, text, top_k=self.cfg.memory_top_k)
-                persona = Persona.from_overrides(user.get("persona") or {}, self.cfg.app_name)
+                persona = Persona.from_overrides(
+                    {**self.cfg.persona, **(user.get("persona") or {})}, self.cfg.app_name
+                )
                 note = guard_note_for(text) if guard.is_explicit(text) else ""
                 system = persona.system_prompt(
                     memories=[m["content"] for m in picked],
